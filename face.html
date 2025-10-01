@@ -37,8 +37,9 @@ limitations under the License. -->
           <span class="mdc-button__label">ENABLE WEBCAM</span>
         </button>
         <div class="video-wrapper">
-          <video id="webcam" autoplay playsinline></video>
+          <video id="webcam" autoplay playsinline muted></video>
           <canvas class="output_canvas" id="output_canvas"></canvas>
+          <div id="video-placeholder" class="placeholder">Awaiting webcam permission…</div>
         </div>
       </div>
 
@@ -47,6 +48,11 @@ limitations under the License. -->
           <h2>Dominant Expression</h2>
           <p id="expression-label">Waiting for webcam…</p>
           <ul id="expression-scores" class="expression-list"></ul>
+        </div>
+        <div class="expression-graph">
+          <h3>Expression History (last ~20s)</h3>
+            <canvas id="expressionChart" width="400" height="180"></canvas>
+            <div class="legend" id="expressionLegend"></div>
         </div>
         <div class="blend-shapes">
           <h3>Top Blendshapes</h3>

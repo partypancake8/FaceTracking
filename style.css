@@ -75,16 +75,18 @@ section {
   overflow: hidden;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
   background: #000;
+  aspect-ratio: 4 / 3;
+  max-width: 100%;
 }
 
 video,
 .output_canvas {
-  display: block;
-  width: 100%;
-  height: auto;
   position: absolute;
-  left: 0;
-  top: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 video {
@@ -100,6 +102,21 @@ video {
   pointer-events: none;
 }
 
+.placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: repeating-linear-gradient(45deg, #1a1a1a, #1a1a1a 20px, #222 20px, #222 40px);
+  color: #9ad5e0;
+  font-size: 0.95rem;
+  text-align: center;
+  padding: 1rem;
+  z-index: 5;
+  pointer-events: none;
+}
+
 .insights {
   flex: 1 1 320px;
   max-width: 420px;
@@ -109,7 +126,8 @@ video {
 }
 
 .expression-status,
-.blend-shapes {
+.blend-shapes,
+.expression-graph {
   background: #fff;
   border-radius: 16px;
   padding: 1.5rem;
@@ -157,6 +175,38 @@ video {
   gap: 0.4rem;
   max-height: 320px;
   overflow-y: auto;
+}
+
+.expression-graph canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 8px;
+  background: #0d1f24;
+}
+
+.expression-graph .legend {
+  margin-top: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  font-size: 0.7rem;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+}
+
+.expression-graph .legend-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #334;
+}
+
+.expression-graph .swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.25);
 }
 
 .blend-shapes-item {

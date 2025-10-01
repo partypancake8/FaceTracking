@@ -19,6 +19,8 @@ const demosSection = document.getElementById("demos");
 const videoBlendShapes = document.getElementById("video-blend-shapes");
 const expressionLabel = document.getElementById("expression-label");
 const expressionScoresList = document.getElementById("expression-scores");
+const expressionChartCanvas = document.getElementById("expressionChart");
+const expressionLegend = document.getElementById("expressionLegend");
 
 let faceLandmarker;
 let runningMode = "IMAGE";
@@ -63,6 +65,7 @@ createFaceLandmarker();
 const video = document.getElementById("webcam");
 const canvasElement = document.getElementById("output_canvas");
 const canvasCtx = canvasElement ? canvasElement.getContext("2d") : null;
+const videoPlaceholder = document.getElementById("video-placeholder");
 
 // Check if webcam access is supported.
 function hasGetUserMedia() {
@@ -130,6 +133,9 @@ function enableCam(event) {
       video.srcObject = stream;
       video.removeEventListener("loadeddata", predictWebcam);
       video.addEventListener("loadeddata", predictWebcam);
+      video.onplaying = () => {
+        if (videoPlaceholder) videoPlaceholder.style.display = "none";
+      };
     })
     .catch((err) => {
       console.error("Error accessing webcam", err);
@@ -137,6 +143,7 @@ function enableCam(event) {
       if (enableWebcamButton) {
         enableWebcamButton.innerText = "ENABLE WEBCAM";
       }
+      if (videoPlaceholder) videoPlaceholder.textContent = "Webcam access denied";
     });
 }
 
@@ -181,19 +188,122 @@ const EXPRESSION_WEIGHTS = {
     mouthUpperUpRight: 0.5
   }
 };
-const EXPRESSION_BASELINE = 0.15;
+// Sensitivity tuning: lower baseline so expressions trigger sooner
+const EXPRESSION_BASELINE = 0.08;
+// Temperature controls sharpness when normalizing ( >1 exaggerates differences )
+const EXPRESSION_TEMPERATURE = 1.35;
+
+// Graph config
+const GRAPH_HISTORY_SECONDS = 20; // window length approx
+const GRAPH_TARGET_FPS = 15; // sample rate for graph (Hz)
+const GRAPH_MAX_POINTS = GRAPH_HISTORY_SECONDS * GRAPH_TARGET_FPS;
+const GRAPH_COLORS = {
+  Happy: "#ffd166",
+  Sad: "#118ab2",
+  Angry: "#ef476f",
+  Surprised: "#06d6a0",
+  Disgusted: "#a061d1",
+  Neutral: "#999999"
+};
+
+let graphLastSampleTime = 0;
+const expressionHistory = []; // array of { t, scores: {Name: value}}
+
+function ensureLegend(names) {
+  if (!expressionLegend) return;
+  if (expressionLegend.dataset.rendered === "true") return;
+  expressionLegend.innerHTML = names
+    .map(
+      (n) => `
+      <div class="legend-item"><span class="swatch" style="background:${
+        GRAPH_COLORS[n] || "#ccc"
+      }"></span>${n}</div>`
+    )
+    .join("");
+  expressionLegend.dataset.rendered = "true";
+}
+
+function addHistorySample(scoresArr) {
+  const now = performance.now();
+  if (now - graphLastSampleTime < 1000 / GRAPH_TARGET_FPS) return; // throttle
+  graphLastSampleTime = now;
+  const entry = { t: now, scores: {} };
+  scoresArr.forEach((s) => (entry.scores[s.name] = s.score));
+  expressionHistory.push(entry);
+  while (expressionHistory.length > GRAPH_MAX_POINTS) {
+    expressionHistory.shift();
+  }
+}
+
+function drawExpressionGraph() {
+  if (!expressionChartCanvas) return;
+  const ctx = expressionChartCanvas.getContext("2d");
+  if (!ctx) return;
+  const W = expressionChartCanvas.width;
+  const H = expressionChartCanvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  if (expressionHistory.length < 2) {
+    ctx.fillStyle = "#6b7c85";
+    ctx.font = "12px system-ui, sans-serif";
+    ctx.fillText("Collecting data…", 10, H - 10);
+    return;
+  }
+
+  const now = performance.now();
+  const minTime = now - GRAPH_HISTORY_SECONDS * 1000;
+  const visible = expressionHistory.filter((e) => e.t >= minTime);
+  if (!visible.length) return;
+  const firstTime = visible[0].t;
+  const lastTime = visible[visible.length - 1].t;
+  const timeSpan = lastTime - firstTime || 1;
+
+  // grid
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = "#1d353c";
+  const horizontalLines = 4;
+  for (let i = 0; i <= horizontalLines; i++) {
+    const y = (H * i) / horizontalLines;
+    ctx.beginPath();
+    ctx.moveTo(0, y + 0.5);
+    ctx.lineTo(W, y + 0.5);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#5f7d85";
+  ctx.font = "10px system-ui, sans-serif";
+  ctx.fillText("1.0", 2, 10);
+  ctx.fillText("0.0", 2, H - 4);
+
+  // expressions to plot
+  const names = Object.keys(GRAPH_COLORS);
+  names.forEach((name) => {
+    ctx.beginPath();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = GRAPH_COLORS[name];
+    let started = false;
+    visible.forEach((e) => {
+      const x = ((e.t - firstTime) / timeSpan) * (W - 10) + 5;
+      const val = e.scores[name] ?? 0;
+      const y = H - val * (H - 10) - 5;
+      if (!started) {
+        ctx.moveTo(x, y);
+        started = true;
+      } else {
+        ctx.lineTo(x, y);
+      }
+    });
+    ctx.stroke();
+  });
+}
 
 async function predictWebcam() {
   if (!video || !canvasElement || !canvasCtx || !drawingUtils) {
     return;
   }
-  const radio = video.videoHeight / video.videoWidth;
-  video.style.width = videoWidth + "px";
-  video.style.height = videoWidth * radio + "px";
-  canvasElement.style.width = videoWidth + "px";
-  canvasElement.style.height = videoWidth * radio + "px";
-  canvasElement.width = video.videoWidth;
-  canvasElement.height = video.videoHeight;
+  if (video.videoWidth && video.videoHeight) {
+    canvasElement.width = video.videoWidth;
+    canvasElement.height = video.videoHeight;
+  }
   canvasCtx.save();
   canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
   // Now let's start detecting the stream.
@@ -328,7 +438,7 @@ function updateExpressions(blendShapes = []) {
   );
   scores.push({ name: "Neutral", score: neutralScore });
 
-  const normalized = normalizeScores(scores);
+  const normalized = normalizeScores(scores, EXPRESSION_TEMPERATURE);
   const dominant = normalized[0];
 
   expressionLabel.textContent =
@@ -350,11 +460,18 @@ function updateExpressions(blendShapes = []) {
       </li>`
     )
     .join("");
+
+  // History & graph
+  ensureLegend(Object.keys(GRAPH_COLORS));
+  addHistorySample(normalized);
+  drawExpressionGraph();
 }
 
-function normalizeScores(entries) {
-  const total = entries.reduce((acc, item) => acc + item.score, 0) || 1;
-  return entries
+function normalizeScores(entries, temperature = 1) {
+  // Apply temperature scaling (softmax-like sharpening without exp for stability)
+  const powered = entries.map((e) => ({ ...e, score: Math.pow(e.score, temperature) }));
+  const total = powered.reduce((acc, item) => acc + item.score, 0) || 1;
+  return powered
     .map((item) => ({ ...item, score: item.score / total }))
     .sort((a, b) => b.score - a.score);
 }
