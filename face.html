@@ -1,0 +1,60 @@
+<!-- Copyright 2023 The MediaPipe Authors.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License. -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Cache-control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>Face Landmarker</title>
+
+  <link rel="stylesheet" href="./style.css">
+
+  <link href="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.css" rel="stylesheet">
+  <script src="https://unpkg.com/material-components-web@latest/dist/material-components-web.min.js"></script>
+</head>
+<body>
+  <h1>Live Facial Expression Tracker</h1>
+  <p class="tagline">Enable your webcam to see real-time landmarks, blendshape scores, and emotion estimates.</p>
+
+  <section id="demos" class="invisible">
+    <div class="layout">
+      <div id="liveView" class="videoView">
+        <button id="webcamButton" class="mdc-button mdc-button--raised">
+          <span class="mdc-button__ripple"></span>
+          <span class="mdc-button__label">ENABLE WEBCAM</span>
+        </button>
+        <div class="video-wrapper">
+          <video id="webcam" autoplay playsinline></video>
+          <canvas class="output_canvas" id="output_canvas"></canvas>
+        </div>
+      </div>
+
+      <aside class="insights">
+        <div class="expression-status">
+          <h2>Dominant Expression</h2>
+          <p id="expression-label">Waiting for webcam…</p>
+          <ul id="expression-scores" class="expression-list"></ul>
+        </div>
+        <div class="blend-shapes">
+          <h3>Top Blendshapes</h3>
+          <ul class="blend-shapes-list" id="video-blend-shapes"></ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+  <script type="module" src="./stuff.js"></script>
+</body>
+</html>
