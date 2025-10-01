@@ -49,6 +49,12 @@ limitations under the License. -->
           <p id="expression-label">Waiting for webcam…</p>
           <ul id="expression-scores" class="expression-list"></ul>
         </div>
+        <div class="blink-metrics">
+          <h3>Blinks</h3>
+          <p class="blink-row">Total: <span id="blinkCount">0</span></p>
+          <p class="blink-row">Last 60s Rate: <span id="blinkRate">0</span> / min</p>
+          <p class="blink-row small" id="blinkStatus">Status: —</p>
+        </div>
         <div class="expression-graph">
           <h3>Expression History (last ~20s)</h3>
             <canvas id="expressionChart" width="400" height="180"></canvas>

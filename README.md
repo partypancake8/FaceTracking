@@ -38,5 +38,6 @@ Then open the printed URL (usually `http://localhost:3000/face.html`) in your br
 - To stop streaming, click **DISABLE WEBCAM**; this also releases the webcam hardware.
 - Dominant expression switching is based on MediaPipe blendshape scores. Try smiling, frowning, or widening your eyes to see the changes.
 - The expression history panel plots normalized scores (temperature-scaled) for the past ~20 seconds; Neutral may still appear when no strong signal is present.
+ - Blink counter and per‑minute rate are derived from eye blink blendshape signals with hysteresis filtering (close/open thresholds) and a rolling 60s window.
 
 Enjoy exploring real-time face tracking! :)

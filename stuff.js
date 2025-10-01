@@ -21,6 +21,9 @@ const expressionLabel = document.getElementById("expression-label");
 const expressionScoresList = document.getElementById("expression-scores");
 const expressionChartCanvas = document.getElementById("expressionChart");
 const expressionLegend = document.getElementById("expressionLegend");
+const blinkCountEl = document.getElementById("blinkCount");
+const blinkRateEl = document.getElementById("blinkRate");
+const blinkStatusEl = document.getElementById("blinkStatus");
 
 let faceLandmarker;
 let runningMode = "IMAGE";
@@ -208,6 +211,54 @@ const GRAPH_COLORS = {
 
 let graphLastSampleTime = 0;
 const expressionHistory = []; // array of { t, scores: {Name: value}}
+
+// Blink detection state
+let blinkCount = 0;
+let blinkWindow = []; // timestamps (ms) of blinks
+let isBlinking = false;
+const BLINK_CLOSE_THRESHOLD = 0.55; // score above this suggests closed
+const BLINK_OPEN_THRESHOLD = 0.25; // drop back below to re-arm
+const BLINK_MIN_DURATION_MS = 40; // avoid micro flickers
+let blinkStartTime = 0;
+
+function updateBlinkMetrics(shapeMap) {
+  if (!shapeMap) return;
+  // Typical MediaPipe blendshape names: eyeBlinkLeft / eyeBlinkRight OR eyeSquint; we try variants.
+  const left =
+    shapeMap.get("eyeBlinkLeft") ?? shapeMap.get("eyeSquintLeft") ?? 0;
+  const right =
+    shapeMap.get("eyeBlinkRight") ?? shapeMap.get("eyeSquintRight") ?? 0;
+  const avg = (left + right) / 2;
+  const now = performance.now();
+
+  if (!isBlinking && avg >= BLINK_CLOSE_THRESHOLD) {
+    isBlinking = true;
+    blinkStartTime = now;
+    if (blinkStatusEl) blinkStatusEl.textContent = "Status: closing";
+  } else if (isBlinking && avg <= BLINK_OPEN_THRESHOLD) {
+    const duration = now - blinkStartTime;
+    if (duration >= BLINK_MIN_DURATION_MS) {
+      blinkCount++;
+      blinkWindow.push(now);
+      if (blinkCountEl) blinkCountEl.textContent = String(blinkCount);
+    }
+    isBlinking = false;
+    if (blinkStatusEl) blinkStatusEl.textContent = "Status: open";
+  }
+
+  // Prune old blinks (older than 60s)
+  const cutoff = now - 60000;
+  while (blinkWindow.length && blinkWindow[0] < cutoff) {
+    blinkWindow.shift();
+  }
+  const perMinute = (blinkWindow.length * 60000) / (now - (blinkWindow[0] || now));
+  if (blinkRateEl && isFinite(perMinute)) {
+    blinkRateEl.textContent = perMinute.toFixed(1);
+  }
+  if (blinkStatusEl && isBlinking) {
+    blinkStatusEl.textContent = "Status: closed";
+  }
+}
 
 function ensureLegend(names) {
   if (!expressionLegend) return;
@@ -417,6 +468,9 @@ function updateExpressions(blendShapes = []) {
     blendShapes[0].categories.map((shape) => [shape.categoryName, shape.score])
   );
 
+  // Blink detection prior to expression normalization (raw scores)
+  updateBlinkMetrics(shapeMap);
+
   const scores = Object.entries(EXPRESSION_WEIGHTS).map(([name, weights]) => {
     let score = 0;
     let weightSum = 0;
@@ -452,14 +506,24 @@ function updateExpressions(blendShapes = []) {
   const displayScores = normalized.slice(0, 5);
 
   expressionScoresList.innerHTML = displayScores
-    .map(
-      ({ name, score }) => `
-      <li>
-        <span>${name}</span>
-        <span>${Math.round(score * 100)}%</span>
-      </li>`
-    )
+    .map(({ name, score }) => {
+      const color = GRAPH_COLORS[name] || "#64748b";
+      const percent = Math.round(score * 100);
+      const dominantClass = name === dominant.name ? " dominant-exp" : "";
+      return `
+        <li class="exp-item${dominantClass}" data-exp="${name}">
+          <span class="exp-left"><span class="exp-dot" style="--exp-color:${color}"></span>${name}</span>
+          <span class="exp-value">${percent}%</span>
+        </li>`;
+    })
     .join("");
+
+  // Color the dominant expression label via inline style (non-destructive)
+  if (dominant && GRAPH_COLORS[dominant.name]) {
+    expressionLabel.style.color = GRAPH_COLORS[dominant.name];
+  } else {
+    expressionLabel.style.color = "#111";
+  }
 
   // History & graph
   ensureLegend(Object.keys(GRAPH_COLORS));

@@ -134,6 +134,19 @@ video {
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08);
 }
 
+.blink-metrics {
+  background: #fff;
+  border-radius: 16px;
+  padding: 1.25rem 1.5rem 1rem;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.blink-metrics h3 { margin: 0 0 .5rem; }
+.blink-row { margin: 0; font-size: .9rem; display: flex; justify-content: space-between; }
+.blink-row.small { font-size: .7rem; opacity: .7; }
+
 .expression-status h2,
 .blend-shapes h3 {
   margin-top: 0;
@@ -165,6 +178,24 @@ video {
   background: #eef6f8;
   color: #1d3f43;
 }
+
+.exp-item {
+  transition: background 120ms ease, transform 120ms ease;
+}
+.exp-item.dominant-exp {
+  background: #d9f3f9;
+  box-shadow: 0 0 0 1px rgba(0,128,155,0.15), 0 2px 4px -2px rgba(0,0,0,0.12);
+}
+.exp-item.dominant-exp .exp-value { font-weight: 600; }
+.exp-left { display: flex; align-items: center; gap: 6px; }
+.exp-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--exp-color, #64748b);
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.12);
+}
+.exp-value { font-variant-numeric: tabular-nums; }
 
 .blend-shapes-list {
   list-style: none;
